@@ -1,7 +1,7 @@
 import { input, confirm, select, checkbox } from "@inquirer/prompts";
 import { apiPost } from "../lib/api";
 import ora from "ora";
-import { getConfig, saveProjectId } from "../lib/config";
+import { getConfig, saveProject, saveProjectId } from "../lib/config";
 import {
   listUserRepos,
   setRepoSecret,
@@ -24,7 +24,7 @@ export async function initCommand() {
 
   // ── Step 1: fetch their repos from GitHub for the dropdown ───────────────
   const repoSpinner = ora("Fetching your GitHub repos...").start();
-  let repos: string[] = [];
+  let repos: { full_name: string; private: boolean }[] = [];
 
   try {
     repos = await listUserRepos(config.githubToken);
@@ -45,22 +45,14 @@ export async function initCommand() {
       return true;
     },
   });
-  const answer = await checkbox({
-    message: "Is your GitHub repo public or private?",
-    choices: [
-      {
-        name: "Public  (image will be pulled without credentials)",
-        value: "isPublic",
-      },
-      {
-        name: "Private (image will be pulled with credentials)",
-        value: "isPrivate",
-      },
-    ],
-  });
   const repoList = await select({
     message: "Select the GitHub repository to deploy from:",
-    choices: repos,
+    choices: repos.map((r) => ({
+      // show [private] or [public] label so user knows
+      name: `${r.full_name} ${r.private ? chalk.yellow("[private]") : chalk.green("[public]")}`,
+      value: r.full_name,
+      when: () => repos.length > 0,
+    })),
   });
   console.log(chalk.gray(`  Selected repo: ${repoList}`));
   if (repoList.length === 0) {
@@ -126,6 +118,22 @@ export async function initCommand() {
     ],
   });
 
+  // detect visibility automatically from what GitHub told us — no asking
+  const selectedRepo = repos.find((r) => r.full_name === githubRepo);
+  const isPrivate = selectedRepo?.private ?? false;
+
+  if (isPrivate) {
+    console.log();
+    console.log(
+      chalk.yellow(
+        "  ⚠  Private repo detected — your GitHub token will be used",
+      ),
+    );
+    console.log(
+      chalk.gray("     by your VM to pull the image from GHCR automatically\n"),
+    );
+  }
+
   // ── Step 3: read SSH key file content from disk ───────────────────────────
   const expandedKeyPath = sshKeyPath.replace(
     "~",
@@ -156,6 +164,10 @@ export async function initCommand() {
         sshUsername: sshUsername,
         sshPrivateKey: sshPrivateKey.replace(/\n/g, "\\n"), // escape newlines for JSON
         port: parseInt(port),
+        isPrivate,
+        ...(isPrivate
+          ? { ghcrToken: config.githubToken, ghcrUsername: config.username }
+          : {}),
       },
     );
     projectId = res.projectId;
@@ -168,7 +180,13 @@ export async function initCommand() {
   }
 
   // save projectId locally so other commands (status, logs, rollback) can use it
-  saveProjectId(projectId);
+  saveProject({
+    projectId,
+    deploySecret,
+    name: projectName,
+    repo: githubRepo || repoList,
+    isPrivate,
+  });
 
   // ── Step 5: write GitHub Actions workflow YAML to the repo ────────────────
   const yamlSpinner = ora("Writing deploy workflow to your repo...").start();
@@ -179,6 +197,8 @@ export async function initCommand() {
       githubRepo,
       projectId,
       process.env.BACKEND_URL ?? "http://localhost:3000",
+      isPrivate,
+      config.username ?? "",
     );
     yamlSpinner.succeed("Created .github/workflows/autodeploy.yml");
   } catch (err) {

@@ -10,18 +10,16 @@ const BASE_URL = process.env.BACKEND_URL ?? "http://localhost:3000";
 export async function apiFetch(
   path: string,
   options: RequestInit = {},
+  overrideToken?: string,
 ): Promise<Response> {
   const config = getConfig();
-  // const config = {
-  //   token:
-  //     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJiNTlmNWNiZi0wZTRkLTQ3NzUtODQwOS0yOWU3YmIyOTVmY2QiLCJnaXRodWJVc2VybmFtZSI6IlJhbmdlci10ZXN0IiwiaWF0IjoxNzgyODIwMDA2LCJleHAiOjE3ODU0MTIwMDZ9.hHTbbqHXkitNJU3G2c5pZjtGiYYP2nSkrfhmPlQ3zVw", // Replace with actual token
-  // };
+  const tokenToUse = overrideToken ?? config.token;
 
   const res = await fetch(`${BASE_URL}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      ...(config.token ? { Authorization: `Bearer ${config.token}` } : {}),
+      ...(tokenToUse ? { Authorization: `Bearer ${tokenToUse}` } : {}),
       ...options.headers,
     },
   });
@@ -35,18 +33,26 @@ export async function apiFetch(
 }
 
 // convenience wrappers so commands stay readable
-export async function apiGet<T = unknown>(path: string): Promise<T> {
-  const res = await apiFetch(path);
+export async function apiGet<T = unknown>(
+  path: string,
+  overrideToken?: string,
+): Promise<T> {
+  const res = await apiFetch(path, {}, overrideToken);
   return res.json() as Promise<T>;
 }
 
 export async function apiPost<T = unknown>(
   path: string,
   body?: unknown,
+  overrideToken?: string,
 ): Promise<T> {
-  const res = await apiFetch(path, {
-    method: "POST",
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const res = await apiFetch(
+    path,
+    {
+      method: "POST",
+      body: body ? JSON.stringify(body) : undefined,
+    },
+    overrideToken,
+  );
   return res.json() as Promise<T>;
 }

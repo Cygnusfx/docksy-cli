@@ -2,7 +2,7 @@ import ora from "ora";
 import chalk from "chalk";
 import { confirm, input } from "@inquirer/prompts";
 import { apiPost, apiGet } from "../lib/api";
-import { getConfig } from "../lib/config";
+import { getActiveProject, getConfig } from "../lib/config";
 import { error, success, info } from "../utils/display";
 
 interface Deployment {
@@ -14,13 +14,13 @@ interface Deployment {
 
 export async function rollbackCommand() {
   const config = getConfig();
-
+  const activeProject = getActiveProject();
   if (!config.token) {
     error("Not logged in. Run: autodeploy login");
     process.exit(1);
   }
 
-  if (!config.projectId) {
+  if (!activeProject?.projectId) {
     error("No project found. Run: autodeploy init");
     process.exit(1);
   }
@@ -32,7 +32,8 @@ export async function rollbackCommand() {
 
   try {
     deployments = await apiGet<Deployment[]>(
-      `/projects/${config.projectId}/history`,
+      `/projects/${activeProject.projectId}/history`,
+      config.token,
     );
     spinner.stop();
   } catch (err) {
@@ -71,7 +72,7 @@ export async function rollbackCommand() {
   const rollbackSpinner = ora("Rolling back...").start();
 
   try {
-    await apiPost(`/projects/${config.projectId}/rollback`);
+    await apiPost(`/projects/${activeProject.projectId}/rollback`, undefined, config.token);
     rollbackSpinner.succeed("Rollback triggered");
     console.log();
     info("Watch live logs with: " + chalk.cyan("autodeploy logs"));

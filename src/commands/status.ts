@@ -1,7 +1,7 @@
 import chalk from "chalk";
 import ora from "ora";
 import { apiGet } from "../lib/api";
-import { getConfig } from "../lib/config";
+import { getActiveProject, getConfig } from "../lib/config";
 import { error, banner } from "../utils/display";
 
 interface StatusResponse {
@@ -14,13 +14,14 @@ interface StatusResponse {
 
 export async function statusCommand() {
   const config = getConfig();
+  const activeProject = getActiveProject();
 
   if (!config.token) {
     error("Not logged in. Run: autodeploy login");
     process.exit(1);
   }
 
-  if (!config.projectId) {
+  if (!activeProject?.projectId) {
     error("No project found. Run: autodeploy init");
     process.exit(1);
   }
@@ -29,7 +30,9 @@ export async function statusCommand() {
 
   try {
     const data = await apiGet<StatusResponse>(
-      `/projects/${config.projectId}/status`,
+      `/projects/${activeProject?.projectId}/status`,
+      config.token
+      
     );
     spinner.stop();
 

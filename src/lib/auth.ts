@@ -22,7 +22,7 @@ export async function requestDeviceCode(): Promise<DeviceCodeResponse> {
     },
     body: JSON.stringify({
       client_id: CLIENT_ID,
-      scope: "repo workflow",
+      scope: "repo workflow read:packages",
       // repo    → lets CLI read/write files in user's repos (write the YAML)
       // workflow → specifically required to write .github/workflows/ files
     }),

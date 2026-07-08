@@ -1,17 +1,18 @@
 import WebSocket from "ws";
 import chalk from "chalk";
-import { getConfig } from "../lib/config";
+import { getActiveProject, getConfig } from "../lib/config";
 import { error, info } from "../utils/display";
 
 export async function logsCommand() {
   const config = getConfig();
+  const activeProject = getActiveProject();
 
   if (!config.token) {
     error("Not logged in. Run: autodeploy login");
     process.exit(1);
   }
 
-  if (!config.projectId) {
+  if (!activeProject?.projectId) {
     error("No project found. Run: autodeploy init");
     process.exit(1);
   }
@@ -20,7 +21,7 @@ export async function logsCommand() {
     .replace("http://", "ws://")
     .replace("https://", "wss://");
 
-  const wsUrl = `${backendUrl}/logs?projectId=${config.projectId}&token=${config.token}`;
+  const wsUrl = `${backendUrl}/logs?projectId=${activeProject?.projectId}&token=${config.token}`;
 
   info("Connecting to log stream... (Ctrl+C to stop)\n");
 

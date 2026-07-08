@@ -15,13 +15,18 @@ function parseRepo(repo: string): { owner: string; repo: string } {
 
 // lists all repos the user has access to
 // used in the init wizard so user can pick from a dropdown
-export async function listUserRepos(token: string): Promise<string[]> {
+export async function listUserRepos(
+  token: string,
+): Promise<{ full_name: string; private: boolean }[]> {
   const octokit = getOctokit(token);
   const { data } = await octokit.repos.listForAuthenticatedUser({
     sort: "updated",
     per_page: 50,
   });
-  return data.map((r) => r.full_name); // ["yourname/repo1", "yourname/repo2"]
+  return data.map((r) => ({
+    full_name: r.full_name,
+    private: r.private,
+  })); // [{ full_name: "yourname/repo1", private: false }, { full_name: "yourname/repo2", private: true }]
 }
 
 // writes the GitHub Actions deploy.yml into the user's repo
@@ -31,11 +36,18 @@ export async function writeWorkflowFile(
   repo: string,
   projectId: string,
   backendUrl: string,
+  isPrivate: boolean,
+  githubUsername: string,
 ): Promise<void> {
   const octokit = getOctokit(token);
   const { owner, repo: repoName } = parseRepo(repo);
 
-  const yamlContent = generateWorkflowYaml(backendUrl, projectId);
+  const yamlContent = generateWorkflowYaml(
+    backendUrl,
+    projectId,
+    isPrivate,
+    githubUsername,
+  );
   const filePath = ".github/workflows/autodeploy.yml";
 
   // check if file already exists — if it does, we need its sha to update it
@@ -196,7 +208,18 @@ CMD ["npm", "start"]
 `;
   }
 }
-function generateWorkflowYaml(backendUrl: string, projectId: string): string {
+function generateWorkflowYaml(
+  backendUrl: string,
+  projectId: string,
+  isPrivate: boolean,
+  githubUsername: string,
+): string {
+  const privateLoginStep = isPrivate
+    ? `
+      - name: Store GHCR credentials in deploy payload
+        run: echo "Private repo — GHCR_TOKEN secret used by VM for docker pull"
+`
+    : "";
   return `name: Autodeploy
 
 on:
@@ -215,6 +238,9 @@ jobs:
 
       - name: Set lowercase repo name
         run: echo "REPO_LOWER=\$(echo \${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
@@ -226,14 +252,16 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
+          context: .
           push: true
+          platforms: linux/amd64,linux/arm64
           tags: ghcr.io/\${{ env.REPO_LOWER }}:\${{ github.sha }}
-
+${privateLoginStep}
       - name: Notify autodeploy backend
         run: |
-          curl -X POST http://20.205.40.152:3000/projects/webhook/${projectId} \\
+          curl -X POST ${backendUrl}/projects/webhook/${projectId} \\
             -H "Content-Type: application/json" \\
             -H "Authorization: Bearer \${{ secrets.AUTODEPLOY_SECRET }}" \\
-            -d '{"image":"ghcr.io/\${{ env.REPO_LOWER }}:\${{ github.sha }}"}'
+            -d '{"image":"ghcr.io/\${{ env.REPO_LOWER }}:\${{ github.sha }}","isPrivate":${isPrivate},"ghcrUsername":"${githubUsername}"}'
 `;
 }
