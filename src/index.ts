@@ -19,6 +19,9 @@ import { deployCommand } from "./commands/deploy";
 import { statusCommand } from "./commands/status";
 import { logsCommand } from "./commands/logs";
 import { rollbackCommand } from "./commands/rollback";
+import { stopCommand } from "./commands/stop";
+import { deleteCommand } from "./commands/delete";
+import { projectsCommand } from "./commands/projects";
 
 process.on("uncaughtException", (err: Error) => {
   if (err.constructor.name === "ExitPromptError") {
@@ -71,9 +74,24 @@ program
   .action(deployCommand);
 
 program
+  .command("stop")
+  .description("Stop the running container")
+  .action(stopCommand);
+
+program
+  .command("delete")
+  .description("Stop container and delete project")
+  .action(deleteCommand);
+
+program
   .command("status")
   .description("Check the status of your deployment")
   .action(statusCommand);
+
+program
+  .command("projects")
+  .description("Manage your projects")
+  .action(projectsCommand);
 
 program
   .command("logs")

@@ -64,6 +64,11 @@ export function saveProjectId(projectId: string) {
   saveConfig({ ...existing, projectId });
 }
 
+export function saveProjects(projects: SavedProject[]) {
+  const existing = getConfig();
+  saveConfig({ ...existing, projects, activeProject: projects[0]?.projectId });
+}
+
 export function saveProject(project: SavedProject) {
   const existing = getConfig();
   const projects = existing.projects ?? [];

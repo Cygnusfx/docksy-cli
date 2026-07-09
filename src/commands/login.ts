@@ -1,8 +1,8 @@
 import ora from "ora";
 import chalk from "chalk";
 import { requestDeviceCode, pollForToken } from "../lib/auth";
-import { apiPost } from "../lib/api";
-import { saveToken, getConfig } from "../lib/config";
+import { apiGet, apiPost } from "../lib/api";
+import { saveToken, getConfig, saveProjects } from "../lib/config";
 import { success, error, banner } from "../utils/display";
 
 export async function loginCommand() {
@@ -66,6 +66,18 @@ export async function loginCommand() {
     );
 
     saveToken(res.token, githubToken, res.githubUsername);
+
+    const projects = await apiGet<
+      {
+        projectId: string;
+        deploySecret: string;
+        name: string;
+        repo: string;
+        isPrivate: boolean;
+      }[]
+    >("/projects");
+
+    saveProjects(projects);
 
     backendSpinner.stop();
     success(`Logged in as ${chalk.bold(res.githubUsername)}\n`);
