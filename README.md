@@ -94,6 +94,7 @@ docksy logs
 # 5. Check status
 docksy status
 ```
+
 After `docksy init`, your repository is fully configured for automatic deployments.
 
 From now on, every push to the configured branch automatically builds and deploys your application:
@@ -129,7 +130,6 @@ From this point, every `git push origin main` triggers a full deploy automatical
 
 ---
 
-
 ## VM Requirements
 
 Your cloud VM needs:
@@ -142,33 +142,6 @@ That's it. docksy handles everything else.
 
 ---
 
-## Tech Stack
-
-**CLI**
-
-- Node.js + TypeScript
-- Commander.js — command routing
-- Inquirer.js — interactive prompts
-- Chalk + Ora — terminal styling and spinners
-- `ws` — WebSocket client for live log streaming
-- `@octokit/rest` — GitHub API (write workflow YAML, set secrets)
-
-**Backend**
-
-- Node.js + TypeScript + Express
-- Prisma ORM + PostgreSQL (Supabase)
-- `ssh2` — SSH execution on remote VMs
-- `ws` — WebSocket server for log broadcasting
-- `jsonwebtoken` — JWT session auth
-- Node.js `crypto` — AES-256 SSH key encryption
-
-**Infrastructure**
-
-- GitHub Actions — CI/CD pipeline
-- GitHub Container Registry (GHCR) — Docker image storage
-- Any cloud VM with Docker — deployment target
-
----
 
 ## Security
 
@@ -179,40 +152,14 @@ That's it. docksy handles everything else.
 
 ---
 
-## Project Structure
-
-```
-docksy (CLI)
-├── src/
-│   ├── index.ts              entry point, command registration
-│   ├── commands/
-│   │   ├── login.ts          GitHub OAuth device flow
-│   │   ├── init.ts           project setup wizard
-│   │   ├── deploy.ts         manual deploy trigger
-│   │   ├── logs.ts           WebSocket log streaming
-│   │   ├── status.ts         container health check
-│   │   ├── rollback.ts       redeploy previous image
-│   │   ├── stop.ts           stop container
-│   │   ├── projects.ts       list and switch projects
-│   │   └── delete.ts         delete project and history
-│   ├── lib/
-│   │   ├── api.ts            HTTP client for backend
-│   │   ├── auth.ts           GitHub device flow logic
-│   │   ├── config.ts         local config read/write
-│   │   └── github.ts         Octokit — YAML write, secrets
-│   └── utils/
-│       └── display.ts        chalk helpers
-```
-
----
-
 ## Author
+
 
 **Jatin Anand**
 
-- GitHub: [@Cygnusfx](https://github.com/Cygnusfx)
 
 ---
+
 
 ## License
 
