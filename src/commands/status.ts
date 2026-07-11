@@ -17,12 +17,12 @@ export async function statusCommand() {
   const activeProject = getActiveProject();
 
   if (!config.token) {
-    error("Not logged in. Run: autodeploy login");
+    error("Not logged in. Run: docksy login");
     process.exit(1);
   }
 
   if (!activeProject?.projectId) {
-    error("No project found. Run: autodeploy init");
+    error("No project found. Run: docksy init");
     process.exit(1);
   }
 

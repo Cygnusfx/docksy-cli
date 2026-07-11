@@ -7,5 +7,5 @@ export const warn = (msg: string) => console.log(chalk.yellow(`⚠ ${msg}`));
 export const dim = (msg: string) => console.log(chalk.gray(msg));
 
 export const banner = () => {
-  console.log(chalk.bold.blue("\n  autodeploy v1.0\n"));
+  console.log(chalk.bold.blue("\n  Docksy v1.0.0\n"));
 };

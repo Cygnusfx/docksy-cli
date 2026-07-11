@@ -10,12 +10,12 @@ export async function stopCommand() {
   const project = getActiveProject();
 
   if (!config.token) {
-    error("Not logged in. Run: autodeploy login");
+    error("Not logged in. Run: docksy login");
     process.exit(1);
   }
 
   if (!project) {
-    error("No active project. Run: autodeploy projects to switch");
+    error("No active project. Run: docksy projects to switch");
     process.exit(1);
   }
 
@@ -26,7 +26,7 @@ export async function stopCommand() {
     chalk.yellow("  This will stop the running container on your VM."),
   );
   console.log(chalk.gray("  Your project and deploy history will be kept."));
-  console.log(chalk.gray("  Restart anytime with: autodeploy deploy"));
+  console.log(chalk.gray("  Restart anytime with: docksy deploy"));
   console.log();
 
   const confirmed = await confirm({
@@ -53,7 +53,7 @@ export async function stopCommand() {
       ? success(`"${project.name}" is already stopped`)
       : success(`"${project.name}" is now stopped`);
     console.log(
-      chalk.gray("  Restart with: ") + chalk.cyan("autodeploy deploy\n"),
+      chalk.gray("  Restart with: ") + chalk.cyan("docksy deploy\n"),
     );
   } catch (err) {
     spinner.fail("Stop failed");

@@ -14,17 +14,17 @@ export async function projectsCommand() {
   const projects = getAllProjects();
   const activeProject = getActiveProject();
   if (!config.token || !config.githubToken) {
-    error("Not logged in. Run: autodeploy login");
+    error("Not logged in. Run: docksy login");
     process.exit(1);
   }
 
   if (projects.length === 0) {
     error("  No projects found!");
-    info("  Run: autodeploy init to create a new project\n");
+    info("  Run: docksy init to create a new project\n");
     process.exit(0);
   }
 
-  console.log(chalk.bold.blue("\n  autodeploy — Manage your projects\n"));
+  console.log(chalk.bold.blue("\n  docksy — Manage your projects\n"));
 
   if (!activeProject) {
     error(chalk.red("  No active project yet! \n"));

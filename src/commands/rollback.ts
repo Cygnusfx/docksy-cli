@@ -16,12 +16,12 @@ export async function rollbackCommand() {
   const config = getConfig();
   const activeProject = getActiveProject();
   if (!config.token) {
-    error("Not logged in. Run: autodeploy login");
+    error("Not logged in. Run: docksy login");
     process.exit(1);
   }
 
   if (!activeProject?.projectId) {
-    error("No project found. Run: autodeploy init");
+    error("No project found. Run: docksy init");
     process.exit(1);
   }
 
@@ -75,7 +75,7 @@ export async function rollbackCommand() {
     await apiPost(`/projects/${activeProject.projectId}/rollback`, undefined, config.token);
     rollbackSpinner.succeed("Rollback triggered");
     console.log();
-    info("Watch live logs with: " + chalk.cyan("autodeploy logs"));
+    info("Watch live logs with: " + chalk.cyan("docksy logs"));
   } catch (err) {
     rollbackSpinner.fail("Rollback failed");
     error((err as Error).message);

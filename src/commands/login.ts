@@ -14,11 +14,11 @@ export async function loginCommand() {
     console.log(
       chalk.yellow(`Already logged in as ${chalk.bold(existing.username)}`),
     );
-    console.log(chalk.gray("Run autodeploy logout to switch accounts\n"));
+    console.log(chalk.gray("Run docksy logout to switch accounts\n"));
     return;
   }
 
-  // Step 1: get device code from GitHub
+  // get device code from GitHub
   const spinner = ora("Connecting to GitHub...").start();
 
   let deviceData;
@@ -31,14 +31,14 @@ export async function loginCommand() {
     process.exit(1);
   }
 
-  // Step 2: show the user what to do
+  // show the user what to do
   console.log("\n  " + chalk.bold("Open this URL in your browser:"));
   console.log("  " + chalk.cyan(deviceData.verification_uri));
   console.log("\n  " + chalk.bold("Enter this code when prompted:"));
   console.log("  " + chalk.yellow.bold(deviceData.user_code));
   console.log();
 
-  // Step 3: poll until user clicks Authorize
+  // Poll until user clicks Authorize
   const pollSpinner = ora(
     "Waiting for you to authorize in the browser...",
   ).start();
@@ -56,7 +56,7 @@ export async function loginCommand() {
     process.exit(1);
   }
 
-  // Step 4: send GitHub token to YOUR backend
+  // send GitHub token to YOUR backend
   const backendSpinner = ora("Logging in...").start();
 
   try {

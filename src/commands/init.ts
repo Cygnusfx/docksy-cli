@@ -13,16 +13,15 @@ import chalk from "chalk";
 import fs from "fs";
 
 export async function initCommand() {
-  // ── guard: must be logged in ─────────────────────────────────────────────
   const config = getConfig();
   if (!config.token || !config.githubToken) {
-    error("Not logged in. Run: autodeploy login");
+    error("Not logged in. Run: docksy login");
     process.exit(1);
   }
 
-  console.log(chalk.bold.blue("\n  autodeploy — set up a new project\n"));
+  console.log(chalk.bold.blue("\n  docksy — set up a new project\n"));
 
-  // ── Step 1: fetch their repos from GitHub for the dropdown ───────────────
+  // fetch their repos from GitHub for the dropdown
   const repoSpinner = ora("Fetching your GitHub repos...").start();
   let repos: { full_name: string; private: boolean }[] = [];
 
@@ -35,7 +34,6 @@ export async function initCommand() {
     process.exit(1);
   }
 
-  // ── Step 2: ask all questions ─────────────────────────────────────────────
   const projectName = await input({
     message: "Enter the project name:",
     validate: (input) => {
@@ -48,7 +46,6 @@ export async function initCommand() {
   const repoList = await select({
     message: "Select the GitHub repository to deploy from:",
     choices: repos.map((r) => ({
-      // show [private] or [public] label so user knows
       name: `${r.full_name} ${r.private ? chalk.yellow("[private]") : chalk.green("[public]")}`,
       value: r.full_name,
       when: () => repos.length > 0,
@@ -134,7 +131,7 @@ export async function initCommand() {
     );
   }
 
-  // ── Step 3: read SSH key file content from disk ───────────────────────────
+  // read SSH key file content from disk
   const expandedKeyPath = sshKeyPath.replace(
     "~",
     process.env.HOME ?? process.env.USERPROFILE ?? "",
@@ -148,7 +145,7 @@ export async function initCommand() {
     process.exit(1);
   }
 
-  // ── Step 4: create project in your backend ────────────────────────────────
+  // create project in your backend 
   const createSpinner = ora("Creating project...").start();
 
   let projectId: string;
@@ -172,7 +169,7 @@ export async function initCommand() {
     );
     projectId = res.projectId;
     deploySecret = res.deploySecret;
-    createSpinner.succeed("Project created in backend");
+    createSpinner.succeed("Project created");
   } catch (err) {
     createSpinner.fail("Failed to create project");
     error((err as Error).message);
@@ -188,7 +185,7 @@ export async function initCommand() {
     isPrivate,
   });
 
-  // ── Step 5: write GitHub Actions workflow YAML to the repo ────────────────
+  // write GitHub Actions workflow YAML to the repo 
   const yamlSpinner = ora("Writing deploy workflow to your repo...").start();
 
   try {
@@ -200,14 +197,14 @@ export async function initCommand() {
       isPrivate,
       config.username ?? "",
     );
-    yamlSpinner.succeed("Created .github/workflows/autodeploy.yml");
+    yamlSpinner.succeed("Created .github/workflows/docksy_deploy.yml");
   } catch (err) {
     yamlSpinner.fail("Failed to write workflow file");
     error((err as Error).message);
     process.exit(1);
   }
 
-  // ── Step 5b: write Dockerfile if user doesn't already have one ───────────
+  // write Dockerfile if user doesn't already have one
   if (appType !== "existing") {
     const dockerSpinner = ora("Writing Dockerfile to your repo...").start();
     try {
@@ -226,8 +223,7 @@ export async function initCommand() {
   } else {
     console.log(chalk.gray("  Skipping Dockerfile — using your existing one"));
   }
-
-  // ── Step 6: set both GitHub Actions secrets ───────────────────────────────
+// setup github secrets
   const secretSpinner = ora("Setting GitHub Actions secrets...").start();
 
   try {
@@ -235,14 +231,14 @@ export async function initCommand() {
     await setRepoSecret(
       config.githubToken,
       githubRepo,
-      "AUTODEPLOY_SECRET",
+      "DOCKSY_SECRET",
       deploySecret,
     );
     // this is the projectId so the webhook knows which project is deploying
     await setRepoSecret(
       config.githubToken,
       githubRepo,
-      "AUTODEPLOY_PROJECT_ID",
+      "DOCKSY_PROJECT_ID",
       projectId,
     );
     secretSpinner.succeed("GitHub Actions secrets set");
@@ -266,9 +262,9 @@ export async function initCommand() {
     ),
   );
   console.log(
-    chalk.gray("  Watch it happen:  ") + chalk.cyan("autodeploy logs"),
+    chalk.gray("  Watch it happen:  ") + chalk.cyan("docksy logs"),
   );
   console.log(
-    chalk.gray("  Check status:     ") + chalk.cyan("autodeploy status\n"),
+    chalk.gray("  Check status:     ") + chalk.cyan("docksy status\n"),
   );
 }

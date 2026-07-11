@@ -2,13 +2,8 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 
-// this is where the CLI saves your JWT and projectId
-// on Mac/Linux: /Users/yourname/.autodeploy/config.json
-// on Windows:   C:\Users\yourname\.autodeploy\config.json
-const CONFIG_DIR = path.join(os.homedir(), ".autodeploy");
+const CONFIG_DIR = path.join(os.homedir(), ".docksy");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
-
-// shape of the config file
 
 export interface SavedProject {
   projectId: string;
@@ -19,12 +14,12 @@ export interface SavedProject {
 }
 
 interface Config {
-  token?: string; // the JWT your backend issued after login
-  projectId?: string; // saved after running "autodeploy init"
-  username?: string; // github username, saved for display purposes
-  githubToken?: string; // GitHub access token for Octokit
-  projects?: SavedProject[]; // all projects this user has init'd
-  activeProject?: string; // projectId of currently active project
+  token?: string;
+  projectId?: string; 
+  username?: string; 
+  githubToken?: string;
+  projects?: SavedProject[];
+  activeProject?: string; 
 }
 
 // reads the config file and returns it as an object
@@ -39,8 +34,6 @@ export function getConfig(): Config {
 }
 
 // saves the entire config object to disk
-// { mode: 0o600 } means only the current OS user can read this file
-// nobody else on the same machine can cat it
 function saveConfig(config: Config) {
   fs.mkdirSync(CONFIG_DIR, { recursive: true });
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2), {
@@ -108,6 +101,6 @@ export function clearConfig() {
   try {
     fs.unlinkSync(CONFIG_FILE);
   } catch {
-    // file didn't exist, that's fine
+    // file didn't exist
   }
 }

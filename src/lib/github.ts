@@ -13,8 +13,7 @@ function parseRepo(repo: string): { owner: string; repo: string } {
   return { owner, repo: name };
 }
 
-// lists all repos the user has access to
-// used in the init wizard so user can pick from a dropdown
+// lists all repos the user has access
 export async function listUserRepos(
   token: string,
 ): Promise<{ full_name: string; private: boolean }[]> {
@@ -48,7 +47,7 @@ export async function writeWorkflowFile(
     isPrivate,
     githubUsername,
   );
-  const filePath = ".github/workflows/autodeploy.yml";
+  const filePath = ".github/workflows/docksy_deploy.yml";
 
   // check if file already exists — if it does, we need its sha to update it
   let sha: string | undefined;
@@ -71,16 +70,14 @@ export async function writeWorkflowFile(
     repo: repoName,
     path: filePath,
     message: sha
-      ? "chore: update autodeploy workflow"
-      : "chore: add autodeploy workflow",
-    content: Buffer.from(yamlContent).toString("base64"), // GitHub API requires base64
-    sha, // undefined = create, string = update existing
+      ? "chore: update docksy_deploy workflow"
+      : "chore: add docksy_deploy workflow",
+    content: Buffer.from(yamlContent).toString("base64"),
+    sha, // if sha is undefined, GitHub creates a new file; if defined, it updates existing
   });
 }
 
 // sets a GitHub Actions secret in the user's repo
-// GitHub requires secrets to be encrypted with the repo's public key
-// before sending — that's what libsodium does here
 export async function setRepoSecret(
   token: string,
   repo: string,
@@ -90,13 +87,11 @@ export async function setRepoSecret(
   const octokit = getOctokit(token);
   const { owner, repo: repoName } = parseRepo(repo);
 
-  // step 1 — get the repo's public key (GitHub uses this to encrypt secrets)
   const { data: keyData } = await octokit.actions.getRepoPublicKey({
     owner,
     repo: repoName,
   });
 
-  // step 2 — encrypt the secret value using libsodium
   await sodium.ready;
   const binKey = sodium.from_base64(
     keyData.key,
@@ -109,7 +104,7 @@ export async function setRepoSecret(
     sodium.base64_variants.ORIGINAL,
   );
 
-  // step 3 — send the encrypted secret to GitHub
+  // send the encrypted secret to GitHub
   await octokit.actions.createOrUpdateRepoSecret({
     owner,
     repo: repoName,
@@ -138,9 +133,7 @@ export async function writeDockerfile(
     });
     // if we get here, file exists — skip writing
     return;
-  } catch {
-    // doesn't exist — write one
-  }
+  } catch {}
 
   const content = generateDockerfile(appType, port);
 
@@ -148,7 +141,7 @@ export async function writeDockerfile(
     owner,
     repo: repoName,
     path: "Dockerfile",
-    message: "chore: add Dockerfile for autodeploy",
+    message: "chore: add Dockerfile for docksy",
     content: Buffer.from(content).toString("base64"),
   });
 }
@@ -220,7 +213,7 @@ function generateWorkflowYaml(
         run: echo "Private repo — GHCR_TOKEN secret used by VM for docker pull"
 `
     : "";
-  return `name: Autodeploy
+  return `name: Docksy Deploy
 
 on:
   push:
@@ -257,11 +250,11 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ghcr.io/\${{ env.REPO_LOWER }}:\${{ github.sha }}
 ${privateLoginStep}
-      - name: Notify autodeploy backend
+      - name: Notify docksy backend
         run: |
           curl -X POST ${backendUrl}/projects/webhook/${projectId} \\
             -H "Content-Type: application/json" \\
-            -H "Authorization: Bearer \${{ secrets.AUTODEPLOY_SECRET }}" \\
+            -H "Authorization: Bearer \${{ secrets.DOCKSY_SECRET }}" \\
             -d '{"image":"ghcr.io/\${{ env.REPO_LOWER }}:\${{ github.sha }}","isPrivate":${isPrivate},"ghcrUsername":"${githubUsername}"}'
 `;
 }

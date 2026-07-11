@@ -18,12 +18,12 @@ export async function deleteCommand() {
   const project = getActiveProject();
 
   if (!config.token) {
-    error("Not logged in. Run: autodeploy login");
+    error("Not logged in. Run: docksy login");
     process.exit(1);
   }
 
   if (!project) {
-    error("No active project. Run: autodeploy projects to switch");
+    error("No active project. Run: docksy projects to switch");
     process.exit(1);
   }
 
@@ -34,7 +34,7 @@ export async function deleteCommand() {
   console.log(chalk.gray("  This will:"));
   console.log(chalk.gray("  → Stop the running container on your VM"));
   console.log(chalk.gray("  → Delete all deployment history"));
-  console.log(chalk.gray("  → Remove the project from autodeploy"));
+  console.log(chalk.gray("  → Remove the project from docksy"));
   console.log(chalk.gray("  → Does NOT delete your GitHub repo or code"));
   console.log();
 
@@ -73,7 +73,7 @@ export async function deleteCommand() {
 }
 
 function removeProjectFromConfig(projectId: string) {
-  const CONFIG_FILE = path.join(os.homedir(), ".autodeploy", "config.json");
+  const CONFIG_FILE = path.join(os.homedir(), ".docksy", "config.json");
   try {
     const raw = fs.readFileSync(CONFIG_FILE, "utf-8");
     const config = JSON.parse(raw);

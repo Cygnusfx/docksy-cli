@@ -2,11 +2,6 @@ import { getConfig } from "./config";
 
 const BASE_URL = process.env.BACKEND_URL ?? "http://localhost:3000";
 
-// wrapper around fetch that:
-// 1. prepends the base URL
-// 2. attaches the JWT automatically
-// 3. sets Content-Type to JSON
-// 4. throws on non-2xx responses so every command can use try/catch
 export async function apiFetch(
   path: string,
   options: RequestInit = {},
@@ -32,7 +27,6 @@ export async function apiFetch(
   return res;
 }
 
-// convenience wrappers so commands stay readable
 export async function apiGet<T = unknown>(
   path: string,
   overrideToken?: string,
