@@ -1,6 +1,6 @@
 {
   "name": "docksy-cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Deploy applications to any cloud VM with automatic GitHub Actions, Docker, and SSH-based deployments.",
   "main": "dist/index.js",
   "bin": {
